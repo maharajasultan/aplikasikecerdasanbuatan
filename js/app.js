@@ -1,6 +1,6 @@
 // ---------- Konstanta deteksi ----------
 const EAR_THRESHOLD = 0.23;        // di bawah ini dianggap mata tertutup
-const CLOSED_DURATION_MS = 500;    // 0.9 detik mata tertutup terus-menerus = ngantuk
+const CLOSED_DURATION_MS = 900;    // 0.9 detik mata tertutup terus-menerus = ngantuk
 const VOICE_INTERVAL_MS = 4000;    // jeda pengulangan suara peringatan
 const MAX_ALARM_FILE_MB = 15;      // batas ukuran file alarm dari perangkat
 const DEFAULT_ALARM_URL = 'https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg'; // default suara alarm ngantuk
@@ -431,6 +431,12 @@ function speakAlert(text){
   window.speechSynthesis.speak(utter);
 }
 
+function startVoiceAlert(){
+  if(voiceInterval) return;
+  speakAlert('Mata terdeteksi mengantuk. Segera menepi dan istirahat.');
+  voiceInterval = setInterval(() => speakAlert('Mata terdeteksi mengantuk.'), VOICE_INTERVAL_MS);
+}
+
 function startAlarm(){
   ensureAudioCtx();
 
@@ -440,10 +446,12 @@ function startAlarm(){
   alarmAudio.currentTime = 0;
   alarmAudio.play().catch((err) => {
     console.warn('Gagal memutar audio alarm. Cek pilihan di panel "Suara Alarm Ngantuk".', err);
+    // cadangan: kalau file dari perangkat gagal diputar, tetap bunyikan suara peringatan
+    if(isDrowsyAlert) startVoiceAlert();
   });
 
-  speakAlert('Mata terdeteksi mengantuk. Segera menepi dan istirahat.');
-  voiceInterval = setInterval(() => speakAlert('Mata terdeteksi mengantuk.'), VOICE_INTERVAL_MS);
+  // Suara ucapan bawaan hanya dipakai kalau TIDAK memakai file dari perangkat
+  if(!customAlarmUrl) startVoiceAlert();
 }
 
 function stopAlarm(){
